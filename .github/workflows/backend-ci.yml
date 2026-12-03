@@ -1,0 +1,88 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - "jarvis/backend-foundation"
+      - "jarvis/backend-complete"
+    paths:
+      - "backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/jarvis?schema=public
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Enforce zero-vulnerability dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs <<'NODE'
+          const fs = require("node:fs");
+          let report;
+          try {
+            report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+          } catch {
+            console.error("npm audit did not return a parseable JSON report.");
+            process.exit(2);
+          }
+          if (report.error) {
+            console.error("npm audit failed:", report.error.summary ?? report.error.code ?? "unknown error");
+            process.exit(2);
+          }
+          const counts = report.metadata?.vulnerabilities;
+          if (!counts || typeof counts.total !== "number") {
+            console.error("npm audit report did not include vulnerability totals.");
+            process.exit(2);
+          }
+          console.log("npm audit totals:", JSON.stringify(counts));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log([
+              "PACKAGE=" + name,
+              "INSTALLED_VERSION=" + item.version,
+              "SEVERITY=" + item.severity,
+              "DIRECT=" + item.isDirect,
+              "AFFECTED_RANGE=" + item.range,
+              "FIX=" + JSON.stringify(item.fixAvailable),
+              "DEPENDENCY_PATHS=" + JSON.stringify(item.nodes)
+            ].join(" | "));
+            console.log("  VIA=" + JSON.stringify(item.via));
+          }
+          if (counts.total > 0) {
+            console.error("Dependency security gate failed: " + counts.total + " vulnerability finding(s) must be resolved.");
+            process.exit(1);
+          }
+          console.log("Dependency security gate passed: zero vulnerabilities.");
+          NODE
+      - name: Validate Prisma schema
+        run: npm --workspace jarvis-backend run db:validate
+      - name: Generate Prisma client
+        run: npm --workspace jarvis-backend run db:generate
+      - name: Type-check source and tests
+        run: npm --workspace jarvis-backend run typecheck
+      - name: Unit tests
+        run: npm --workspace jarvis-backend test
+      - name: Production build
+        run: npm --workspace jarvis-backend run build

@@ -1,0 +1,107 @@
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: jarvis-backend
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: .
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run db:migrate:deploy --workspace jarvis-backend && npm run build:backend
+    startCommand: npm run start --workspace jarvis-backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      - key: APP_ORIGIN
+        value: https://jarvis-web-x5xl.onrender.com
+      - key: CORS_ORIGIN
+        value: https://jarvis-web-x5xl.onrender.com
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jarvis-database
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: jarvis-database
+          property: connectionString
+      # Keep the actual Google and AI credentials in the Render Dashboard, never in Git.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        value: https://jarvis-web-x5xl.onrender.com/api/v1/auth/google/callback
+      - key: AI_PROVIDER
+        value: openai-compatible
+      - key: AI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_MODEL
+        sync: false
+      - key: AI_API_KEYS
+        sync: false
+      - key: TTS_PROVIDER
+        value: elevenlabs
+      - key: ELEVENLABS_API_KEYS
+        sync: false
+      # Legacy single-key fallback; keep existing Render value during migration.
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: 6WwXjDDEMyNmFG95zycZ
+      - key: ELEVENLABS_MODEL_ID
+        value: eleven_flash_v2_5
+      - key: ELEVENLABS_STABILITY
+        value: "0.55"
+      - key: ELEVENLABS_SIMILARITY_BOOST
+        value: "0.8"
+      - key: ELEVENLABS_SPEED
+        value: "1.0"
+      - key: AI_TTS_MODEL
+        value: canopylabs/orpheus-v1-english
+      - key: AI_TTS_VOICE
+        value: daniel
+      - key: WEATHER_PROVIDER
+        value: open-meteo
+      - key: NEWS_PROVIDER
+        value: google-news-rss
+      - key: MARKET_DATA_PROVIDER
+        value: yahoo-finance
+
+  - type: web
+    name: jarvis-web
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: .
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run build:frontend
+    startCommand: npm run start --workspace jarvis-frontend
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: 1
+      - key: BACKEND_API_INTERNAL_URL
+        value: https://jarvis-backend-gr5a.onrender.com
+
+databases:
+  - name: jarvis-database
+    databaseName: jarvis_database_4v6o
+    user: jarvis_database_4v6o_user
+    plan: free
+    region: singapore
+    postgresMajorVersion: "18"
+    ipAllowList: []

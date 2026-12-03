@@ -1,0 +1,25 @@
+import { Router } from "express";
+import { healthRouter } from "./health.routes.js";
+import { authRouter } from "./auth.routes.js";
+import { memoriesRouter } from "./memories.routes.js";
+import { remindersRouter } from "./reminders.routes.js";
+import { watchlistRouter } from "./watchlist.routes.js";
+import { settingsRouter } from "./settings.routes.js";
+import { preferencesRouter } from "./preferences.routes.js";
+import { weatherRouter } from "./weather.routes.js";
+import { newsRouter } from "./news.routes.js";
+import { marketsRouter } from "./markets.routes.js";
+import { assistantRouter } from "./assistant.routes.js";
+
+export const apiRouter = Router();
+apiRouter.use("/health", healthRouter);
+apiRouter.use("/auth", authRouter);
+apiRouter.use("/assistant", assistantRouter);
+apiRouter.use("/weather", weatherRouter);
+apiRouter.use("/news", newsRouter);
+apiRouter.use("/markets", marketsRouter);
+apiRouter.use("/memories", memoriesRouter);
+apiRouter.use("/reminders", remindersRouter);
+apiRouter.use("/watchlist", watchlistRouter);
+apiRouter.use("/settings", settingsRouter);
+apiRouter.use("/preferences", preferencesRouter);

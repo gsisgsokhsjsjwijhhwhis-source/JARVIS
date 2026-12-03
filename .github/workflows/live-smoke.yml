@@ -1,0 +1,79 @@
+name: Live Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "render.yaml"
+      - ".github/workflows/live-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check backend health and database readiness
+        env:
+          BACKEND_URL: https://jarvis-backend-gr5a.onrender.com
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            if curl --silent --show-error --fail --max-time 20 "$BACKEND_URL/api/v1/health" -o /tmp/health.json; then
+              break
+            fi
+            if [ "$attempt" -eq 24 ]; then
+              echo "Backend health endpoint did not become available."
+              exit 1
+            fi
+            sleep 10
+          done
+          cat /tmp/health.json
+          grep -q '"status":"ok"' /tmp/health.json
+
+          curl --silent --show-error --fail --max-time 20 "$BACKEND_URL/api/v1/health/ready" -o /tmp/ready.json
+          cat /tmp/ready.json
+          grep -q '"status":"ready"' /tmp/ready.json
+
+      - name: Check public sign-in page and security headers
+        env:
+          FRONTEND_URL: https://jarvis-web-x5xl.onrender.com
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 24); do
+            status=$(curl --silent --show-error --max-time 20 -o /tmp/login.html -w '%{http_code}' "$FRONTEND_URL/login" || true)
+            if [ "$status" = "200" ]; then
+              break
+            fi
+            if [ "$attempt" -eq 24 ]; then
+              echo "Sign-in page did not return HTTP 200; last status: $status"
+              exit 1
+            fi
+            sleep 10
+          done
+          grep -q "JARVIS" /tmp/login.html
+          headers=$(curl --silent --show-error --head --max-time 20 "$FRONTEND_URL/login")
+          printf '%s\n' "$headers"
+          printf '%s\n' "$headers" | grep -qi '^content-security-policy:'
+          printf '%s\n' "$headers" | grep -qi '^x-content-type-options: nosniff'
+
+      - name: Check same-origin API proxy and authentication boundary
+        env:
+          FRONTEND_URL: https://jarvis-web-x5xl.onrender.com
+        run: |
+          set -euo pipefail
+          proxy_status=$(curl --silent --show-error --max-time 20 -o /tmp/proxy-health.json -w '%{http_code}' "$FRONTEND_URL/api/v1/health")
+          echo "Same-origin health proxy returned HTTP $proxy_status"
+          cat /tmp/proxy-health.json
+          test "$proxy_status" = "200"
+          grep -q '"status":"ok"' /tmp/proxy-health.json
+
+          for path in /api/v1/auth/me /api/v1/news?topic=India /api/v1/weather/current?location=Bengaluru /api/v1/reminders /api/v1/memories; do
+            status=$(curl --silent --show-error --max-time 20 -o /tmp/protected.json -w '%{http_code}' "$FRONTEND_URL$path")
+            echo "$path returned HTTP $status without a session"
+            test "$status" = "401"
+          done

@@ -1,0 +1,70 @@
+:root {
+  --bg: #030914;
+  --panel: rgba(7, 17, 32, .92);
+  --panel-strong: #09182b;
+  --panel-soft: rgba(47, 147, 255, .045);
+  --line: rgba(79, 157, 255, .17);
+  --line-strong: rgba(95, 177, 255, .28);
+  --text: #f4f8ff;
+  --muted: #a9bad0;
+  --subtle: #768ba6;
+  --amber: #2495ff;
+  --amber-soft: #147fe8;
+  --blue: #27b8ff;
+}
+html { background: #030914; }
+body {
+  background:
+    radial-gradient(ellipse 44rem 34rem at 57% -4%, rgba(0, 106, 255, .28), transparent 68%),
+    radial-gradient(ellipse 42rem 25rem at 88% 25%, rgba(0, 73, 184, .18), transparent 72%),
+    radial-gradient(ellipse 35rem 23rem at 0% 100%, rgba(0, 93, 194, .10), transparent 75%),
+    #030914;
+}
+.brand-mark {
+  color: #80ccff;
+  background: linear-gradient(145deg, rgba(26, 139, 255, .20), rgba(255,255,255,.025));
+  border-color: rgba(67, 161, 255, .34);
+  box-shadow: 0 0 24px rgba(0, 128, 255, .17);
+}
+.new-chat-button {
+  color: #c7e5ff;
+  border-color: rgba(31, 145, 255, .55);
+  background: linear-gradient(100deg, rgba(0, 115, 238, .22), rgba(255,255,255,.035));
+}
+.new-chat-button:hover { background: rgba(0, 118, 255, .22); }
+.nav-item-active { background: rgba(0, 111, 229, .12); border-color: rgba(45, 145, 255, .20); }
+.nav-item-active svg, .eyebrow, .topbar-mark { color: #42adff; }
+.topbar-mark { background: #1da1ff; box-shadow: 0 0 15px #1da1ff; }
+.hero-emblem {
+  color: #5dbaff;
+  border-color: rgba(57, 158, 255, .38);
+  background: rgba(10, 108, 220, .10);
+  box-shadow: 0 0 36px rgba(0, 115, 255, .18);
+}
+.hero-welcome span { color: #a3d6ff; }
+.dashboard-hero::before {
+  background: radial-gradient(ellipse at 67% 12%, rgba(0, 126, 255, .27), rgba(0, 74, 175, .12) 35%, transparent 73%);
+}
+.composer {
+  background: linear-gradient(115deg, rgba(6, 16, 30, .96), rgba(9, 25, 44, .92));
+  border-color: rgba(95, 171, 255, .26);
+  box-shadow: 0 18px 75px rgba(0,0,0,.34), 0 0 45px rgba(0, 118, 255, .08);
+}
+.send-button {
+  color: #fff;
+  background: linear-gradient(135deg, #0878ed, #13a4ff);
+  box-shadow: 0 7px 22px rgba(0, 115, 255, .22);
+}
+.send-button:hover { background: linear-gradient(135deg, #168aff, #35b8ff); }
+.talk-live-button {
+  color: #a8dcff;
+  border-color: rgba(54, 157, 255, .48);
+  background: rgba(0, 109, 220, .14);
+}
+.talk-live-button:hover { background: rgba(0, 109, 220, .24); }
+.info-icon { color: #45aaff; border-color: rgba(42, 145, 255, .24); background: rgba(0, 98, 212, .10); }
+.account-avatar { color: #e2f3ff; background: #0759a9; }
+.status-dot { background: #42b8ff; box-shadow: 0 0 12px rgba(66,184,255,.55); }
+:focus-visible { outline-color: #42adff; }
+::selection { background: rgba(27, 139, 255, .34); }
+.settings-form audio { width: 0; height: 0; position: absolute; opacity: 0; }

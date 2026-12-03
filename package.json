@@ -1,0 +1,30 @@
+{
+  "name": "jarvis",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "overrides": {
+    "effect": "3.22.1",
+    "tinypool": "2.1.2",
+    "uuid": "11.1.1"
+  },
+  "scripts": {
+    "dev:backend": "npm --workspace jarvis-backend run dev",
+    "build:backend": "npm --workspace jarvis-backend run build",
+    "typecheck:backend": "npm --workspace jarvis-backend run typecheck",
+    "test:backend": "npm --workspace jarvis-backend run test",
+    "dev:frontend": "npm --workspace jarvis-frontend run dev",
+    "build:frontend": "npm --workspace jarvis-frontend run build",
+    "typecheck:frontend": "npm --workspace jarvis-frontend run typecheck",
+    "test:frontend": "npm --workspace jarvis-frontend run test",
+    "build": "npm run build:backend && npm run build:frontend",
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
+    "test": "npm run test:backend && npm run test:frontend"
+  }
+}
