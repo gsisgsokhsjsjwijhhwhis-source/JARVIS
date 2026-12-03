@@ -9,6 +9,7 @@ projects:
           - type: web
             name: jarvis-backend
             runtime: node
+            repo: https://github.com/gsisgsokhsjsjwijhhwhis-source/JARVIS
             region: singapore
             branch: main
             rootDir: .
@@ -71,6 +72,7 @@ projects:
           - type: web
             name: jarvis-web
             runtime: node
+            repo: https://github.com/gsisgsokhsjsjwijhhwhis-source/JARVIS
             region: singapore
             branch: main
             rootDir: .
