@@ -1,7 +1,10 @@
 import { AppError } from "../../utils/app-error.js";
 import { env } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
-import { ElevenLabsSpeechProvider } from "../../providers/ai/elevenlabs-speech.provider.js";
+import {
+  ElevenLabsSpeechProvider,
+  selectCompatibleModelForLanguage
+} from "../../providers/ai/elevenlabs-speech.provider.js";
 
 let nextSpeechKeyIndex = 0;
 
@@ -311,7 +314,7 @@ export async function synthesizeSpeech(
       apiKeys: env.elevenLabsApiKeys,
       voiceId,
       languageCode,
-      modelId: env.ELEVENLABS_MODEL_ID,
+      modelId: selectCompatibleModelForLanguage(env.ELEVENLABS_MODEL_ID, languageCode),
       stability: env.ELEVENLABS_STABILITY,
       similarityBoost: env.ELEVENLABS_SIMILARITY_BOOST,
       style: env.ELEVENLABS_STYLE,
@@ -374,7 +377,7 @@ export async function synthesizeSpeechStream(
     apiKeys: env.elevenLabsApiKeys,
     voiceId,
     languageCode,
-    modelId: env.ELEVENLABS_MODEL_ID,
+    modelId: selectCompatibleModelForLanguage(env.ELEVENLABS_MODEL_ID, languageCode),
     stability: env.ELEVENLABS_STABILITY,
     similarityBoost: env.ELEVENLABS_SIMILARITY_BOOST,
     style: env.ELEVENLABS_STYLE,

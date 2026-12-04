@@ -21,12 +21,37 @@ const ENGLISH_ONLY_MODELS = new Set([
   "eleven_flash_v2",
   "eleven_english_sts_v2"
 ]);
+const KANNADA_SUPPORTED_MODELS = new Set([
+  "eleven_v3",
+  "eleven_v4"
+]);
 const LANGUAGE_CODE_BODY_MODELS = new Set([
   "eleven_flash_v2_5",
   "eleven_turbo_v2_5",
-  "eleven_v3"
+  "eleven_v3",
+  "eleven_v4"
 ]);
 let nextApiKeyIndex = 0;
+
+export function selectCompatibleModelForLanguage(
+  configuredModelId: string,
+  languageCode: "en" | "hi" | "kn" = "en"
+): string {
+  const model = configuredModelId.trim() || "eleven_flash_v2_5";
+  if (languageCode === "kn") {
+    return KANNADA_SUPPORTED_MODELS.has(model) ? model : "eleven_v3";
+  }
+  if (languageCode === "hi" && ENGLISH_ONLY_MODELS.has(model)) {
+    return "eleven_flash_v2_5";
+  }
+  return model;
+}
+
+function normalizeV3Stability(stability: number): 0 | 0.5 | 1 {
+  if (stability <= 0.25) return 0;
+  if (stability <= 0.75) return 0.5;
+  return 1;
+}
 
 function validateElevenLabsOptions(options: ElevenLabsSpeechOptions): void {
   if (!VOICE_ID_PATTERN.test(options.voiceId)) {
@@ -35,19 +60,22 @@ function validateElevenLabsOptions(options: ElevenLabsSpeechOptions): void {
   if (!options.modelId.trim()) {
     throw new AppError(503, "ELEVENLABS_MODEL_INVALID", "ELEVENLABS_MODEL_ID is not configured.");
   }
-  if ((options.languageCode === "hi" || options.languageCode === "kn") && ENGLISH_ONLY_MODELS.has(options.modelId)) {
-    const langLabel = options.languageCode === "hi" ? "Hindi" : "Kannada";
+  if (options.languageCode === "hi" && ENGLISH_ONLY_MODELS.has(options.modelId)) {
     throw new AppError(
       400,
       "ELEVENLABS_MODEL_INCOMPATIBLE",
-      "The configured ElevenLabs model (" + options.modelId + ") does not support " + langLabel + " speech. Use eleven_flash_v2_5, eleven_turbo_v2_5, eleven_multilingual_v2, or eleven_v3."
+      "The configured ElevenLabs model (" + options.modelId + ") does not support Hindi speech. Use eleven_flash_v2_5, eleven_turbo_v2_5, eleven_multilingual_v2, or eleven_v3."
+    );
+  }
+  if (options.languageCode === "kn" && !KANNADA_SUPPORTED_MODELS.has(options.modelId)) {
+    throw new AppError(
+      400,
+      "ELEVENLABS_MODEL_INCOMPATIBLE",
+      "The configured ElevenLabs model (" + options.modelId + ") does not support Kannada speech. Use eleven_v3 or eleven_v4."
     );
   }
   if (!Number.isFinite(options.stability) || options.stability < 0 || options.stability > 1) {
     throw new AppError(400, "ELEVENLABS_SETTINGS_INVALID", "ELEVENLABS_STABILITY must be between 0 and 1.");
-  }
-  if (options.modelId === "eleven_v3" && ![0, 0.5, 1].includes(options.stability)) {
-    throw new AppError(400, "ELEVENLABS_SETTINGS_INVALID", "eleven_v3 requires stability to be 0, 0.5, or 1.");
   }
   if (!Number.isFinite(options.similarityBoost) || options.similarityBoost < 0 || options.similarityBoost > 1) {
     throw new AppError(400, "ELEVENLABS_SETTINGS_INVALID", "ELEVENLABS_SIMILARITY_BOOST must be between 0 and 1.");
@@ -93,23 +121,31 @@ export class ElevenLabsSpeechProvider {
 
     const url = new URL("https://api.elevenlabs.io/v1/text-to-speech/" + encodeURIComponent(voiceId) + "/stream");
     url.searchParams.set("output_format", "mp3_44100_128");
+    const voiceSettings: Record<string, unknown> = {
+      stability: modelId === "eleven_v3"
+        ? normalizeV3Stability(this.options.stability)
+        : this.options.stability,
+      similarity_boost: this.options.similarityBoost
+    };
+
+    // Eleven v3 supports style but not speed or speaker boost.
+    if (modelId === "eleven_v3") {
+      voiceSettings.style = this.options.style ?? 0;
+    } else if (modelId !== "eleven_v4") {
+      // v2 and v2.5 support the full set of voice controls.
+      voiceSettings.style = this.options.style ?? 0;
+      voiceSettings.use_speaker_boost = this.options.useSpeakerBoost ?? true;
+      voiceSettings.speed = this.options.speed;
+    }
+    // Eleven v4 accepts only stability and similarity_boost.
+
     const requestPayload: Record<string, unknown> = {
       text,
       model_id: modelId,
-      voice_settings: {
-        stability: this.options.stability,
-        similarity_boost: this.options.similarityBoost,
-        style: this.options.style ?? 0,
-        use_speaker_boost: this.options.useSpeakerBoost ?? true,
-        speed: this.options.speed
-      },
+      voice_settings: voiceSettings,
       apply_text_normalization: "auto"
     };
-    if (
-      this.options.languageCode &&
-      LANGUAGE_CODE_BODY_MODELS.has(modelId) &&
-      (this.options.languageCode !== "kn" || modelId === "eleven_v3")
-    ) {
+    if (this.options.languageCode && LANGUAGE_CODE_BODY_MODELS.has(modelId)) {
       requestPayload.language_code = this.options.languageCode;
     }
 
